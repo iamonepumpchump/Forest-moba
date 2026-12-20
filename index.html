@@ -41,7 +41,6 @@ canvas#view.drag { cursor: grabbing; }
 .stick { }
 #stick { position: absolute; left: 18px; bottom: 18px; width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.45); touch-action: none; display: none; }
 #knob { position: absolute; left: 36px; top: 36px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; }
-@media (pointer: coarse) { #stick { display: block; } #atk, #dash { display: block; } }
 #atk { position: absolute; right: 22px; bottom: 26px; width: 92px; height: 92px; border-radius: 50%; background: rgba(214,68,58,.55); border: 2px solid rgba(255,255,255,.6); color: #fff; font: 600 14px 'IBM Plex Sans', sans-serif; touch-action: none; display: none; }
 #dash { position: absolute; right: 126px; bottom: 18px; width: 64px; height: 64px; border-radius: 50%; background: rgba(60,140,220,.55); border: 2px solid rgba(255,255,255,.6); color: #fff; font: 600 13px 'IBM Plex Sans', sans-serif; touch-action: none; display: none; }
 #dash:active { background: rgba(90,170,250,.85); }
@@ -82,6 +81,7 @@ td { font-family: var(--mono); }
   canvas#view { height: calc(100vh - 70px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (pointer: coarse), (hover: none) { #stick, #atk, #dash { display: block; } #vAtk, #vDash { display: none; } }
 </style>
 </head>
 <body>
