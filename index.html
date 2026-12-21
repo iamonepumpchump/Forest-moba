@@ -636,10 +636,54 @@ td { font-family: var(--mono); }
     c.globalCompositeOperation = 'source-over';
     return hires(hires(cv, { grain: 0, edge: false }), { salt: 60, grain: 8 });
   }
+
+  // ---- Small undergrowth sprites (drawn at 4x like everything else) ----
+  function blade(c, x, y, h, col, lean) { for (let i = 0; i < h; i++) fr(c, x + Math.round(lean * i / h), y - i, 1, 1, col); }
+  function makeTuft(v) {
+    const cv = mk(14, 10), c = cv.getContext('2d'), r = rng(500 + v), cols = [['#2c3a22', '#4d6038'], ['#33401f', '#5a6b3a'], ['#3a3a24', '#6d6c40']][v % 3];
+    for (let i = 0; i < 9; i++) { const x = 2 + Math.floor(r() * 10), h = 3 + Math.floor(r() * 5); blade(c, x, 9, h, cols[0], Math.round((r() - 0.5) * 4)); blade(c, x + 1, 9, h - 1, cols[1], Math.round((r() - 0.5) * 3)); }
+    fr(c, 3, 9, 8, 1, '#1b2214'); cv.ax = 7; cv.ay = 9; return cv;
+  }
+  function makeFern() {
+    const cv = mk(22, 14), c = cv.getContext('2d');
+    for (const [dx, lean] of [[-7, -1], [-4, -0.5], [0, 0], [4, 0.5], [7, 1]]) for (let i = 0; i < 9; i++) { const x = 11 + Math.round(dx * i / 9 * 1.2), y = 13 - Math.round(i * (1 - Math.abs(dx) / 14) * 0.9 + Math.sin(i / 9 * 3) * 1.5); fr(c, x, y, 1, 1, i % 3 ? '#3f5a30' : '#5f7c42'); if (i > 1 && i < 8) { fr(c, x - 1, y + 1, 1, 1, '#2b3f22'); fr(c, x + 1, y + 1, 1, 1, '#2b3f22'); } }
+    fr(c, 10, 12, 3, 2, '#1d2415'); cv.ax = 11; cv.ay = 13; return cv;
+  }
+  function makeShroom() {
+    const cv = mk(16, 12), c = cv.getContext('2d');
+    for (const [x, h, w, col] of [[4, 4, 2, '#8a3a32'], [9, 6, 3, '#9a5a3c'], [12, 3, 2, '#7a3028']]) { fr(c, x, 11 - h, 1, h, '#cfc7a8'); fr(c, x - w, 10 - h, 2 * w + 1, 2, col); fr(c, x - w + 1, 9 - h, 2 * w - 1, 1, col); fr(c, x - 1, 10 - h, 1, 1, '#e8dfc0'); }
+    fr(c, 2, 11, 12, 1, '#1b1812'); cv.ax = 8; cv.ay = 11; return cv;
+  }
+  function makePebbles(v) {
+    const cv = mk(16, 9), c = cv.getContext('2d'), r = rng(600 + v);
+    for (let i = 0; i < 4; i++) { const x = 2 + Math.floor(r() * 9), y = 3 + Math.floor(r() * 4), w = 2 + Math.floor(r() * 3); fr(c, x, y + 2, w + 1, 1, '#14120f'); fr(c, x, y, w, 2, '#6f6b60'); fr(c, x, y, w, 1, '#a09a88'); fr(c, x + w - 1, y + 1, 1, 1, '#4d4a42'); }
+    cv.ax = 8; cv.ay = 8; return cv;
+  }
+  function makeBones() {
+    const cv = mk(22, 10), c = cv.getContext('2d');
+    fr(c, 3, 7, 12, 1, '#12100e'); fr(c, 3, 5, 11, 2, '#c9c1a6'); fr(c, 3, 5, 11, 1, '#e6dfc6'); fr(c, 1, 4, 3, 4, '#c9c1a6'); fr(c, 13, 4, 3, 4, '#c9c1a6');
+    pdisc(c, 17, 5, 3, '#d8d0b4'); fr(c, 16, 4, 1, 2, '#1a1612'); fr(c, 18, 4, 1, 2, '#1a1612'); fr(c, 17, 7, 2, 1, '#1a1612'); fr(c, 6, 3, 1, 3, '#b3ab90'); fr(c, 9, 7, 6, 1, '#9a937c');
+    cv.ax = 11; cv.ay = 8; return cv;
+  }
+  function makeLog() {
+    const cv = mk(34, 16), c = cv.getContext('2d');
+    fr(c, 3, 13, 28, 2, '#0f0d0a'); fr(c, 2, 5, 29, 9, '#3a2a1c'); fr(c, 2, 5, 29, 3, '#58402a'); fr(c, 2, 12, 29, 2, '#24190f');
+    for (let x = 5; x < 30; x += 4) fr(c, x, 7 + (x % 3), 1, 4, '#2a1d12');
+    pdisc(c, 30, 9, 4, '#6b5236'); pdisc(c, 30, 9, 2, '#8a6c48'); fr(c, 30, 9, 1, 1, '#4a3822');
+    for (let x = 6; x < 24; x += 5) fr(c, x, 4, 3, 1, '#3f5a30'); fr(c, 10, 3, 5, 1, '#4d6a38'); fr(c, 18, 3, 3, 1, '#5f7c42');
+    cv.ax = 17; cv.ay = 13; return cv;
+  }
+  function makeFlowers(v) {
+    const cv = mk(14, 11), c = cv.getContext('2d'), r = rng(700 + v), col = ['#d8d4c0', '#8f7fb8', '#b8a050'][v % 3];
+    for (let i = 0; i < 5; i++) { const x = 2 + Math.floor(r() * 10), h = 3 + Math.floor(r() * 4); fr(c, x, 10 - h, 1, h, '#2f4224'); fr(c, x - 1, 9 - h, 3, 1, col); fr(c, x, 8 - h, 1, 3, col); fr(c, x, 9 - h, 1, 1, '#e8c860'); }
+    cv.ax = 7; cv.ay = 10; return cv;
+  }
   const sprites = {};
   function initSprites() {
     const H = (cv, s) => hires(hires(cv, { grain: 0, edge: false }), { salt: s, grain: 8 });
     sprites.oak = [0, 1, 2, 3].map(v => H(makeOak(v), 10 + v)); sprites.pine = [0, 1, 2].map(v => H(makePine(v), 20 + v)); sprites.rock = [0, 1, 2].map(v => H(makeRock(v), 30 + v));
+    sprites.tuft = [0, 1, 2].map(v => H(makeTuft(v), 50 + v)); sprites.fern = H(makeFern(), 53); sprites.shroom = H(makeShroom(), 54); sprites.pebbles = [0, 1].map(v => H(makePebbles(v), 55 + v));
+    sprites.bones = H(makeBones(), 57); sprites.log = H(makeLog(), 58); sprites.flowers = [0, 1, 2].map(v => H(makeFlowers(v), 59 + v));
     sprites.barrel = H(makeBarrel(), 40); sprites.table = H(makeTable(), 41); sprites.lamp = H(makeLamp(), 42); sprites.elder = H(makeElder(), 43);
     sprites.crystalA = H(makeCrystal('#4a8fe0', '#8fc0ff'), 44); sprites.crystalB = H(makeCrystal('#d9524a', '#ff9a8f'), 45);
   }
@@ -703,7 +747,90 @@ td { font-family: var(--mono); }
       for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283, q = iso(p.x + 0.5 + Math.cos(a) * rr, p.y + 0.5 + Math.sin(a) * rr); fr(c, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 3, 2, col); }
       const q = iso(p.x + 0.5, p.y + 0.5); diamond(c, Math.round(q[0]), Math.round(q[1]) - 8, '#1c1916', 3); diamond(c, Math.round(q[0]), Math.round(q[1]) - 8, '#2a2621', 4);
     }
-    ground = hires(ground, { edge: false, grain: 9, salt: 99 });
+    groundBase = ground; chunkCache.clear(); initTint();
+  }
+
+
+  // ---- The ground is built in 4x chunks, only near the camera (the way a game streams tiles), so it can be as sharp as the characters ----
+  const CHK = 128, CKS = 4, CK_CACHE = 48;
+  let groundBase = null, chunkCache = new Map(), tintA = null, tintB = null, tgw = 0;
+  const TCELL = 44;
+  function initTint() {
+    tgw = Math.ceil(MW * 2 / TCELL) + 3; const gh = Math.ceil(MH * 2 / TCELL) + 3; tintA = new Float32Array(tgw * gh); tintB = new Float32Array(tgw * gh);
+    for (let i = 0; i < tgw * gh; i++) { tintA[i] = hz(i % tgw, (i / tgw) | 0, 901) - 0.5; tintB[i] = hz(i % tgw, (i / tgw) | 0, 902) - 0.5; }
+  }
+  const tvn = (G, x, y) => { const fx = x / TCELL, fy = y / TCELL, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty); const a = G[iy * tgw + ix], b = G[iy * tgw + ix + 1], c2 = G[(iy + 1) * tgw + ix], d2 = G[(iy + 1) * tgw + ix + 1]; return a + (b - a) * sx + (c2 - a + (a - b - c2 + d2) * sx) * sy; };
+  function buildChunk(ci, cj) {
+    const x0 = ci * CHK, y0 = cj * CHK, ox = Math.max(0, x0 - 1), oy = Math.max(0, y0 - 1), ex = Math.min(MW, x0 + CHK + 1), ey = Math.min(MH, y0 + CHK + 1), w = ex - ox, h = ey - oy;
+    const sx = Math.max(0, ox - 3), sy = Math.max(0, oy - 3), tx = Math.min(MW, ex + 3), ty = Math.min(MH, ey + 3);
+    const crop = mk(tx - sx, ty - sy); crop.getContext('2d').drawImage(groundBase, sx, sy, tx - sx, ty - sy, 0, 0, tx - sx, ty - sy);
+    const big = hires(hires(crop, { grain: 0, edge: false }), { edge: false, grain: 9, salt: 99 + ci * 13 + cj });
+    const out = mk(w * CKS, h * CKS), g = out.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(big, (ox - sx) * CKS, (oy - sy) * CKS, w * CKS, h * CKS, 0, 0, w * CKS, h * CKS);
+    out.ox = ox; out.oy = oy; out.lw = w; out.lh = h;
+    const ox2 = ox * 2, oy2 = oy * 2, w2 = w * 2, h2 = h * 2, W4 = out.width, H4 = out.height;
+    // soft tint drift (same field for every chunk, so no seams)
+    const im = g.getImageData(0, 0, W4, H4), px = im.data;
+    for (let yy = 0; yy < H4; yy++) { const gy = oy2 + yy / 2; for (let xx = 0; xx < W4; xx++) {
+      const i = (yy * W4 + xx) * 4; if (!px[i + 3]) continue;
+      const gx = ox2 + xx / 2, n = tvn(tintA, gx, gy) * 16 + tvn(tintB, gx * 2.3 + 13, gy * 2.3 + 7) * 8, wv = (hz(ox * CKS + xx, oy * CKS + yy, 903) - 0.5) * 5;
+      px[i] = Math.max(0, Math.min(255, px[i] + n + wv)); px[i + 1] = Math.max(0, Math.min(255, px[i + 1] + n * 1.05 + wv)); px[i + 2] = Math.max(0, Math.min(255, px[i + 2] + n * 0.8 + wv));
+    } }
+    g.putImageData(im, 0, 0);
+    g.save(); g.setTransform(2, 0, 0, 2, -ox2 * 2, -oy2 * 2);
+    detailTiles(g, ox2, oy2, w2, h2);
+    g.restore();
+    return out;
+  }
+  function detailTiles(g, ox2, oy2, w2, h2) {
+    const S = 2;
+    const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const GR = [['#27331e', '#3c4d2b'], ['#2f3b20', '#566a36'], ['#363a22', '#6a6c3e'], ['#202a19', '#33432a']];
+    const LEAF = ['#5a3a22', '#6e4a26', '#4a2e1c', '#7a5a2e'], PEB = ['#8a8672', '#6a6657', '#a39e88'];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = at(x, y), p = iso(x, y), cx = p[0] * 2, top = p[1] * 2;
+      if (cx + 34 < ox2 || cx - 34 > ox2 + w2 || top + 34 < oy2 || top > oy2 + h2) continue;
+      const grass = t === T.FLOOR || t === T.TREE, cob = t === T.TRAIL || t === T.BASE_A || t === T.BASE_B;
+      if (!grass && !cob && t !== T.BLIGHT) continue;
+      const rr = (s) => hh(x, y, 1000 + s), inD = (dx, ry, pad) => inDiamond(dx / 2, ry / 2, pad);
+      const pos = (s, pad) => { for (let k = 0; k < 6; k++) { const dx = Math.floor((hh(x, y, 2000 + s * 7 + k) - 0.5) * 60), ry = Math.floor(hh(x, y, 3000 + s * 7 + k) * 30) + 1; if (inD(dx, ry, pad)) return [cx + dx, top + ry]; } return null; };
+      if (grass) {
+        const moss = t === T.TREE, nb = moss ? 5 : 14;
+        for (let i = 0; i < nb; i++) { const q = pos(i, 2); if (!q) continue; const pal = GR[Math.floor(rr(i) * (moss ? 4 : 3)) + (moss ? 0 : 0)] || GR[0], h = 2 + Math.floor(rr(20 + i) * 4), lean = rr(40 + i) < 0.5 ? -1 : 1;
+          P(q[0], q[1] - h, 1, h, pal[0]); P(q[0] + lean, q[1] - h - 1, 1, 1, pal[1]); if (h > 3) P(q[0] + 1, q[1] - h + 1, 1, h - 1, pal[0]); }
+        if (rr(60) < 0.4) { const q = pos(60, 4); if (q) { P(q[0] - 3, q[1], 8, 2, 'rgba(18,16,12,0.30)'); P(q[0] - 1, q[1] - 1, 5, 1, 'rgba(18,16,12,0.20)'); } }   // bare earth smudge
+        if (rr(61) < 0.35) { const q = pos(61, 3); if (q) { P(q[0], q[1], 2, 1, LEAF[Math.floor(rr(62) * 4)]); P(q[0] + 1, q[1] + 1, 1, 1, LEAF[Math.floor(rr(63) * 4)]); } }
+        if (rr(64) < 0.18) { const q = pos(64, 3); if (q) { P(q[0] - 1, q[1] + 1, 4, 1, '#14120f'); P(q[0], q[1], 3, 1, PEB[Math.floor(rr(65) * 3)]); P(q[0], q[1] - 1, 1, 1, '#c8c2aa'); } }
+        if (rr(66) < 0.05) { const q = pos(66, 3); if (q) { P(q[0], q[1] - 3, 1, 3, '#2f4224'); P(q[0] - 1, q[1] - 4, 3, 1, '#c9c4b0'); P(q[0], q[1] - 5, 1, 3, '#c9c4b0'); P(q[0], q[1] - 4, 1, 1, '#d8b848'); } }
+        if (rr(67) < 0.07) { const q = pos(67, 4); if (q) { let sx = q[0], sy = q[1]; for (let i = 0; i < 9; i++) { P(sx, sy, 1, 1, '#2a2118'); sx += 1; sy += (i % 3 === 0 ? 1 : 0); } } }   // twig
+      } else if (cob) {
+        const base = t === T.TRAIL ? 0 : t === T.BASE_A ? 1 : 2, shade = ['#201f1c', '#1d2229', '#271c1b'][base], lite = ['#8a867a', '#8793a5', '#9a7872'][base];
+        for (let i = 0; i < 7; i++) { const q = pos(80 + i, 3); if (!q) continue; const w = 4 + Math.floor(rr(90 + i) * 6); P(q[0], q[1] + 1, w, 1, shade); P(q[0], q[1], w, 1, 'rgba(255,255,255,0.07)'); P(q[0], q[1] - 1, w - 1, 1, lite + '33'); }
+        for (let i = 0; i < 2; i++) if (rr(100 + i) < 0.55) { const q = pos(100 + i, 5); if (q) { let sx = q[0], sy = q[1]; const dir = rr(110 + i) < 0.5 ? 1 : -1; for (let k = 0; k < 8 + Math.floor(rr(120 + i) * 8); k++) { P(sx, sy, 1, 1, '#0f0e0c'); sx += dir; if (k % 2) sy += 1; if (hh(x, y, 130 + k + i * 9) < 0.2) sy -= 1; } } }
+        if (rr(140) < 0.55) for (let i = 0; i < 4; i++) { const q = pos(150 + i, 3); if (q) { P(q[0], q[1], 2, 1, '#3f5a30'); P(q[0] + 1, q[1] - 1, 1, 1, '#566e3c'); } }
+        if (rr(160) < 0.08) { const q = pos(160, 4); if (q) { P(q[0] - 3, q[1], 9, 2, 'rgba(30,40,48,0.5)'); P(q[0] - 2, q[1], 5, 1, 'rgba(150,170,190,0.35)'); } }   // wet patch
+      } else {
+        for (let i = 0; i < 5; i++) { const q = pos(170 + i, 3); if (q) { P(q[0], q[1], 7, 1, '#3d4348'); P(q[0] + 1, q[1] - 1, 4, 1, '#c3cacf'); P(q[0] + 2, q[1] + 1, 3, 1, '#2e3438'); } }
+      }
+    }
+  }
+  function drawGround(c, gx0, gy0, gx1, gy1, budget) {
+    const ci0 = Math.floor(gx0 / CHK), ci1 = Math.floor((gx1 - 1) / CHK), cj0 = Math.floor(gy0 / CHK), cj1 = Math.floor((gy1 - 1) / CHK);
+    const n = (ci1 - ci0 + 1) * (cj1 - cj0 + 1);
+    if (n > 20) { c.drawImage(groundBase, gx0, gy0, gx1 - gx0, gy1 - gy0, gx0, gy0, gx1 - gx0, gy1 - gy0); return; }   // zoomed far out: the small picture is plenty
+    let built = 0;
+    for (let cj = cj0; cj <= cj1; cj++) for (let ci = ci0; ci <= ci1; ci++) {
+      const key = ci + ',' + cj; let ck = chunkCache.get(key);
+      if (!ck && built < budget) { ck = buildChunk(ci, cj); built++; chunkCache.set(key, ck); if (chunkCache.size > CK_CACHE) chunkCache.delete(chunkCache.keys().next().value); }
+      else if (ck) { chunkCache.delete(key); chunkCache.set(key, ck); }
+      if (ck) c.drawImage(ck, 0, 0, ck.width, ck.height, ck.ox, ck.oy, ck.lw, ck.lh);
+      else { const x0 = Math.max(gx0, ci * CHK), y0 = Math.max(gy0, cj * CHK), x1 = Math.min(gx1, (ci + 1) * CHK), y1 = Math.min(gy1, (cj + 1) * CHK); c.drawImage(groundBase, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); }
+    }
+  }
+  // build one chunk ahead of the camera per frame so crossing a border never hitches
+  function prefetchGround(gx0, gy0, gx1, gy1) {
+    const m = 120, ci0 = Math.max(0, Math.floor((gx0 - m) / CHK)), ci1 = Math.floor((Math.min(MW, gx1 + m) - 1) / CHK), cj0 = Math.max(0, Math.floor((gy0 - m) / CHK)), cj1 = Math.floor((Math.min(MH, gy1 + m) - 1) / CHK);
+    for (let cj = cj0; cj <= cj1; cj++) for (let ci = ci0; ci <= ci1; ci++) { const key = ci + ',' + cj; if (!chunkCache.has(key)) { chunkCache.set(key, buildChunk(ci, cj)); if (chunkCache.size > CK_CACHE) chunkCache.delete(chunkCache.keys().next().value); return; } }
   }
 
   // ---- Objects drawn in depth order ----
@@ -733,6 +860,21 @@ td { font-family: var(--mono); }
           if (pk === 3) lights.push({ sx: base.sx, sy: base.sy - 22, r: 30, col: '255,170,80', a: 0.5, b: bAt(x, y) });
         }
       }
+    }
+
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (at(x, y) !== T.FLOOR || propMap[y * W + x]) continue;
+      if (pois.some(p => Math.abs(p.x - x) < 3 && Math.abs(p.y - y) < 3)) continue;
+      const r = hh(x, y, 400), c = iso(x + 0.5, y + 0.5), ox = Math.round((hh(x, y, 401) - 0.5) * 14), oy = Math.round((hh(x, y, 402) - 0.5) * 5);
+      let spr = null, sway = 0;
+      if (r < 0.10) { spr = sprites.tuft[Math.floor(hh(x, y, 403) * 3)]; sway = 0.06; }
+      else if (r < 0.135) { spr = sprites.fern; sway = 0.05; }
+      else if (r < 0.155) spr = sprites.shroom;
+      else if (r < 0.185) spr = sprites.pebbles[Math.floor(hh(x, y, 404) * 2)];
+      else if (r < 0.200) { spr = sprites.flowers[Math.floor(hh(x, y, 405) * 3)]; sway = 0.05; }
+      else if (r < 0.205) spr = sprites.bones;
+      else if (r < 0.212) spr = sprites.log;
+      if (spr) objs.push({ k: x + y + 1, x, y, sx: Math.round(c[0]) + ox, sy: Math.round(c[1]) + oy, m: 40, t: 'spr', spr, sway, ph: hh(x, y, 406) * 6.28 });
     }
     for (const d of decor) {
       const c = iso(d.x + 0.5, d.y + 0.5);
@@ -998,7 +1140,7 @@ td { font-family: var(--mono); }
           ids.add(p.id);
           let r = net.players.get(p.id);
           if (!r) { r = { id: p.id, rx: p.x, ry: p.y, dface: p.face, moving: false }; net.players.set(p.id, r); }
-          if (r.hp !== undefined && p.hp < r.hp) floatText(p.x, p.y, '-' + (r.hp - p.hp), '#ff8f87');
+          if (r.hp !== undefined && p.hp < r.hp) { floatText(p.x, p.y, '-' + (r.hp - p.hp), '#ff8f87'); r.hitT = performance.now() / 1000; }
           if (r.swing !== undefined && p.swing !== r.swing) { r.swingT = performance.now() / 1000; r.swingFace = p.face; r.stage = p.stage; }
           r.stun = p.stun; r.dashT = p.dashT;
           if (r.dead === 0 && p.dead > 0 && p.id === net.id) showToast('You were defeated. Back at base in 5 seconds.');
@@ -1040,7 +1182,7 @@ td { font-family: var(--mono); }
   }
   function stepHero(dt) {
     if (net.id) { stepNet(dt); return; }
-    const SPEED = 6.5, ox = hero.x, oy = hero.y;
+    const SPEED = 4.9, ox = hero.x, oy = hero.y;
     const [sx, sy] = inputVec(), mag = Math.hypot(sx, sy);
     if (hero.dashT > 0) {
       const st = Math.min(dt, hero.dashT); hero.dashT -= dt;
@@ -1229,9 +1371,25 @@ td { font-family: var(--mono); }
     if (!heroSprites[key]) heroSprites[key] = paintHero(view, team, f, o);
     return heroSprites[key];
   }
+  const whites = new WeakMap();
+  function whiteOf(s) {
+    let w = whites.get(s);
+    if (!w) { w = document.createElement('canvas'); w.width = s.width; w.height = s.height; const g = w.getContext('2d'); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, w.width, w.height); w.lw = s.lw; w.lh = s.lh; whites.set(s, w); }
+    return w;
+  }
   function drawActor(c, t, o) {
+    const fa = o.hitT !== undefined ? t - o.hitT : 9, fu = fa >= 0 && fa < 0.24 ? fa / 0.24 : -1;   // flinch: quick jerk back, white flash, settle
+    if (fu >= 0) {
+      const back = 1 - fu, pe = iso(o.h.x, o.h.y), [fx0, fy0] = [Math.round(pe[0]), Math.round(pe[1])];
+      c.save(); c.translate(fx0, fy0); c.rotate(-0.22 * back * Math.sign(Math.cos(o.h.face || 0) || 1)); c.translate(-fx0 - 3 * back * Math.sign(Math.cos(o.h.face || 0) || 1), -fy0 + 1.5 * back);
+      o = { ...o, flash: fu < 0.5 ? 1 - fu * 2 : 0 };
+    }
+    drawActor2(c, t, o);
+    if (fu >= 0) c.restore();
+  }
+  function drawActor2(c, t, o) {
     const age = o.swingT !== undefined ? t - o.swingT : 9, atk = age >= 0 && age < 0.26 ? { stage: o.stage || 0, k: Math.min(5, Math.floor(age / 0.26 * 6)) } : null;
-    if (o.stun > 0) { const j = Math.sin(t * 90) * 0.06; drawHero(c, t, { ...o.h, x: o.h.x + j, y: o.h.y - j }, o.team, atk); } else drawHero(c, t, o.h, o.team, atk);
+    if (o.stun > 0) { const j = Math.sin(t * 90) * 0.06; drawHero(c, t, { ...o.h, x: o.h.x + j, y: o.h.y - j, flash: o.flash }, o.team, atk); } else drawHero(c, t, { ...o.h, flash: o.flash }, o.team, atk);
     const p = iso(o.h.x, o.h.y), x = Math.round(p[0]), y = Math.round(p[1]);
     if (o.swingT !== undefined) slash(c, o.h, o.swingT, t, o.team === 'A' ? '#bcd8ff' : '#ffc0b8', o.swingFace, o.stage || 0);
     if (o.locked) { const pu = 0.5 + 0.5 * Math.sin(t * 8); for (let k = 0; k < 20; k++) { const g = k / 20 * 6.283, q = iso(o.h.x + Math.cos(g) * 0.75, o.h.y + Math.sin(g) * 0.75); fr(c, Math.round(q[0]) - 1, Math.round(q[1]) - 1, 3, 2, pu > 0.5 ? '#ff5a4e' : '#ffb0a8'); } }
@@ -1245,7 +1403,7 @@ td { font-family: var(--mono); }
     const sway = Math.max(-1, Math.min(1, Math.round(Math.sin(t * 2.4 + h.x) * 1.4)));
     c.save(); c.translate(x, y); if (flip) c.scale(-1, 1);
     fr(c, -7, -1, 14, 3, 'rgba(0,0,0,0.3)'); fr(c, -5, -2, 10, 1, 'rgba(0,0,0,0.3)');
-    const hs = heroSprite(view, team, f, { run, atk, sway }); c.drawImage(hs, -8, -21, hs.lw, hs.lh);
+    const hs = heroSprite(view, team, f, { run, atk, sway }); c.drawImage(hs, -8, -21, hs.lw, hs.lh); if (h.flash > 0) { c.globalAlpha = Math.min(1, h.flash * 0.9); const ws = whiteOf(hs); c.drawImage(ws, -8, -21, ws.lw, ws.lh); c.globalAlpha = 1; }
     c.restore();
   }
 
@@ -1256,8 +1414,8 @@ td { font-family: var(--mono); }
   function drawObj(c, o, t) {
     if (o.t === 'spr') {
       const s = o.spr;
-      if ((o.tree || o.elder) && !reduceMotion) {
-        const sh = Math.sin(t * (o.tree ? 1.4 : 0.8) + o.ph) * (o.tree ? 0.04 : 0.015);
+      if ((o.tree || o.elder || o.sway) && !reduceMotion) {
+        const sh = Math.sin(t * (o.tree ? 1.4 : o.sway ? 2.1 : 0.8) + o.ph) * (o.tree ? 0.04 : o.sway ? o.sway : 0.015);
         c.save(); c.translate(o.sx, o.sy); c.transform(1, 0, sh, 1, 0, 0); c.drawImage(s, -s.ax, -s.ay, s.lw, s.lh); c.restore();
       } else c.drawImage(s, o.sx - s.ax, o.sy - s.ay, s.lw, s.lh);
     } else if (o.t === 'prism') {
@@ -1308,7 +1466,7 @@ td { font-family: var(--mono); }
     c.setTransform(s, 0, 0, s, tx, ty); c.imageSmoothingEnabled = false;
     const vx0 = cam.x - vw / 2 / cam.z, vy0 = cam.y - vh / 2 / cam.z, vx1 = cam.x + vw / 2 / cam.z, vy1 = cam.y + vh / 2 / cam.z;
     const gx0 = Math.max(0, Math.floor(vx0)), gy0 = Math.max(0, Math.floor(vy0)), gx1 = Math.min(MW, Math.ceil(vx1)), gy1 = Math.min(MH, Math.ceil(vy1));
-    if (gx1 > gx0 && gy1 > gy0) c.drawImage(ground, gx0 * HR, gy0 * HR, (gx1 - gx0) * HR, (gy1 - gy0) * HR, gx0, gy0, gx1 - gx0, gy1 - gy0);
+    if (gx1 > gx0 && gy1 > gy0) { drawGround(c, gx0, gy0, gx1, gy1, 1); prefetchGround(gx0, gy0, gx1, gy1); }
     pois.forEach((p, i) => {
       const own = cap.owners[i], near = Math.hypot(hero.x - (p.x + 0.5), hero.y - (p.y + 0.5)) <= CAP_R + 1.5;
       if (!own && !near) return;
@@ -1320,11 +1478,11 @@ td { font-family: var(--mono); }
     if (online) {
       for (const r of net.players.values()) {
         if (r.dead > 0) continue;
-        actors.push({ h: { x: r.rx, y: r.ry, face: r.dface, moving: r.moving, run: r.id === net.id ? Math.hypot(...inputVec()) > 0.85 : false }, team: r.team, k: r.rx + r.ry, hp: r.hp / (r.maxHp || 1), swingT: r.swingT, swingFace: r.swingFace, stage: r.stage, stun: r.stun, me: r.id === net.id, locked: !!(lock && lock.net && lock.id === r.id) });
+        actors.push({ h: { x: r.rx, y: r.ry, face: r.dface, moving: r.moving, run: r.id === net.id ? Math.hypot(...inputVec()) > 0.85 : false }, team: r.team, k: r.rx + r.ry, hp: r.hp / (r.maxHp || 1), swingT: r.swingT, swingFace: r.swingFace, stage: r.stage, stun: r.stun, hitT: r.hitT, me: r.id === net.id, locked: !!(lock && lock.net && lock.id === r.id) });
       }
     } else {
       hero.run = Math.hypot(...inputVec()) > 0.85; actors.push({ h: hero, team: 'A', k: hero.x + hero.y, hp: 1, swingT: SOLO.swing, swingFace: SOLO.swingFace, me: true });
-      if (dummy.dead <= 0) actors.push({ h: { x: dummy.x, y: dummy.y, face: Math.atan2(0.5, -1) , moving: false }, team: 'B', k: dummy.x + dummy.y, hp: dummy.hp / dummy.maxHp, swingT: -9, me: false, locked: !!(lock && !lock.net), stun: dummy.stun });
+      if (dummy.dead <= 0) actors.push({ h: { x: dummy.x, y: dummy.y, face: Math.atan2(0.5, -1) , moving: false }, team: 'B', k: dummy.x + dummy.y, hp: dummy.hp / dummy.maxHp, hitT: dummy.hit, swingT: -9, me: false, locked: !!(lock && !lock.net), stun: dummy.stun });
     }
     actors.sort((p, q) => p.k - q.k);
     let ai = 0;

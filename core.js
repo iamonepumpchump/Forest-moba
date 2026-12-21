@@ -231,7 +231,7 @@ function createWorld(seedText, density) {
 // One dial for hero size: heavier heroes are tougher and hit harder, but slower and easier to hit.
 function heroStats(weight) {
   const w = Math.min(1.6, Math.max(0.6, weight));
-  return { weight: w, maxHp: Math.round(300 + 400 * w), damage: Math.round(40 * w), speed: +(7.5 - 1.6 * w).toFixed(2), radius: +(0.28 + 0.12 * w).toFixed(2) };
+  return { weight: w, maxHp: Math.round(300 + 400 * w), damage: Math.round(40 * w), speed: +(5.6 - 1.2 * w).toFixed(2), radius: +(0.28 + 0.12 * w).toFixed(2) };
 }
 
 class Sim {
