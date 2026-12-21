@@ -231,7 +231,7 @@ function createWorld(seedText, density) {
 // One dial for hero size: heavier heroes are tougher and hit harder, but slower and easier to hit.
 function heroStats(weight) {
   const w = Math.min(1.6, Math.max(0.6, weight));
-  return { weight: w, maxHp: Math.round(300 + 400 * w), damage: Math.round(40 * w), speed: +(5.6 - 1.2 * w).toFixed(2), radius: +(0.28 + 0.12 * w).toFixed(2) };
+  return { weight: w, maxHp: Math.round(300 + 400 * w), damage: Math.round(40 * w), speed: +(4.5 - 1.0 * w).toFixed(2), radius: +(0.28 + 0.12 * w).toFixed(2) };
 }
 
 class Sim {
@@ -239,19 +239,20 @@ class Sim {
     this.w = world; this.players = new Map(); this.time = 0; this.incomeClock = 0;
     this.gold = { A: 0, B: 0 };
     this.owners = world.pois.map(() => null);
+    this.camps = (world.camps || []).map((q, i) => ({ id: 'camp' + i, x: q.x + 0.5, y: q.y + 0.5, hp: 900, max: 900, dead: 0, cd: 1.5, swing: 0, hitT: 0 }));
     this.captureRadius = 2.5; this.incomeEvery = 5; this.events = [];
   }
   addPlayer(id, team, weight = 1) {
     const sp = team === 'A' ? this.w.SPAWN_A : this.w.SPAWN_B;
     const st = heroStats(weight);
-    this.players.set(id, { id, team, x: sp.x + 0.5, y: sp.y + 0.5, face: team === 'A' ? 0 : Math.PI, hp: st.maxHp, stats: st, input: { x: 0, y: 0 }, deaths: 0, kills: 0, borderHits: 0, grace: 0, cd: 0, swing: 0, dead: 0, dashCd: 0, dashT: 0, dashDir: null, dashes: 0, kvx: 0, kvy: 0, stun: 0, combo: 0, comboT: 9, stage: 0 });
+    this.players.set(id, { id, team, x: sp.x + 0.5, y: sp.y + 0.5, face: team === 'A' ? 0 : Math.PI, hp: st.maxHp, stats: st, input: { x: 0, y: 0 }, deaths: 0, kills: 0, borderHits: 0, grace: 0, cd: 0, swing: 0, dead: 0, dashCd: 0, dashT: 0, dashDir: null, dashes: 0, kvx: 0, kvy: 0, stun: 0, combo: 0, comboT: 9, stage: 0, cls: 'knight', tkT: 0, tkCd: 0, tkDir: null, tumble: 0, abCd: 0, ab: 0, tk: 0 });
   }
   // One melee swing: hits every enemy close enough and roughly in front of the hero.
   dash(id) {
     const p = this.players.get(id); if (!p || p.dead > 0 || p.dashCd > 0 || p.stun > 0) return;
     let { x: sx, y: sy } = p.input; if (Math.hypot(sx, sy) < 0.2) { sx = Math.cos(p.face); sy = Math.sin(p.face); }
     let wx = sx + sy, wy = sy - sx; const l = Math.hypot(wx, wy) || 1;
-    p.dashDir = { x: wx / l, y: wy / l, sx, sy }; p.dashT = 0.18; p.dashCd = 1.4; p.dashes++;
+    p.dashDir = { x: wx / l, y: wy / l, sx, sy }; p.dashT = 0.22; p.dashCd = 1.2; p.dashes++;
     p.face = Math.atan2(sy, sx);
   }
   // A three-swing string like Wild Rift's basic attacks: every swing has the same speed, damage and knockback; only the animation changes.
@@ -265,19 +266,66 @@ class Sim {
     const reach = 1.5 + p.stats.radius, mult = 1, kb = 6, stunT = 0.2, lunge = 3.5;
     p.kvx += fx * lunge; p.kvy += fy * lunge;
     for (const q of this.players.values()) {
-      if (q.team === p.team || q.dead > 0) continue;
+      if (q.team === p.team || q.dead > 0 || q.dashT > 0) continue;   // a rolling hero can't be hit
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
       const wide = 0.2;
       if (d > reach + q.stats.radius || (d > 0.6 && (dx * fx + dy * fy) / d < wide)) continue;
-      const dmg = Math.round(p.stats.damage * mult);
-      q.hp -= dmg; q.hit = (q.hit || 0) + dmg;
       const nx = d > 0.05 ? dx / d : fx, ny = d > 0.05 ? dy / d : fy;
-      q.kvx += nx * kb / q.stats.weight; q.kvy += ny * kb / q.stats.weight;
-      q.stun = Math.max(q.stun, stunT);
-      this.events.push({ x: +q.x.toFixed(2), y: +q.y.toFixed(2), dx: +nx.toFixed(2), dy: +ny.toFixed(2), stage: st, dmg, by: p.id, to: q.id });
-      if (q.hp <= 0) {
-        q.hp = 0; q.dead = 5; q.deaths++; p.kills++; this.gold[p.team] += 50; q.input = { x: 0, y: 0 };
-      }
+      this.hurt(p, q, Math.round(p.stats.damage * mult), nx, ny, kb, stunT, st, 0);
+    }
+    for (const cp of this.camps) {   // Elder guardians can be fought too
+      if (cp.dead > 0) continue;
+      const dx = cp.x - p.x, dy = cp.y - p.y, d = Math.hypot(dx, dy);
+      if (d > reach + 1.2 || (d > 0.8 && (dx * fx + dy * fy) / d < 0.2)) continue;
+      this.hurtCamp(p, cp, Math.round(p.stats.damage * mult), st);
+    }
+  }
+  // Damage a hero: knockback scales with 1/weight, an optional tumble makes them spin and flop.
+  hurt(p, q, dmg, nx, ny, kb, stunT, stage, tumble) {
+    q.hp -= dmg; q.hit = (q.hit || 0) + dmg;
+    q.kvx += nx * kb / q.stats.weight; q.kvy += ny * kb / q.stats.weight;
+    q.stun = Math.max(q.stun, stunT); if (tumble) q.tumble = Math.max(q.tumble, tumble);
+    this.events.push({ x: +q.x.toFixed(2), y: +q.y.toFixed(2), dx: +nx.toFixed(2), dy: +ny.toFixed(2), stage, dmg, by: p ? p.id : null, to: q.id, big: tumble ? 1 : 0 });
+    if (q.hp <= 0) {
+      q.hp = 0; q.dead = 5; q.deaths++; q.tumble = 0; if (p) { p.kills++; this.gold[p.team] += 50; } q.input = { x: 0, y: 0 };
+    }
+  }
+  hurtCamp(p, cp, dmg, stage) {
+    cp.hp -= dmg; cp.hitT = this.time;
+    this.events.push({ x: +cp.x.toFixed(2), y: +cp.y.toFixed(2), dx: 0, dy: 0, stage, dmg, by: p.id, to: cp.id });
+    if (cp.hp <= 0) { cp.hp = 0; cp.dead = 45; this.gold[p.team] += 80; p.kills++; this.events.push({ x: +cp.x.toFixed(2), y: +cp.y.toFixed(2), dx: 0, dy: 0, stage: 2, dmg: 0, by: p.id, to: cp.id, kill: 1 }); }
+  }
+  setClass(id, cls) { const p = this.players.get(id); if (p && ['knight', 'mage', 'archer', 'rogue', 'necromancer'].includes(cls)) p.cls = cls; }
+  // Shoulder charge: a short rush that bowls over the first enemy in the way with a big knockback and a tumble.
+  tackle(id) {
+    const p = this.players.get(id); if (!p || p.dead > 0 || p.tkCd > 0 || p.stun > 0 || p.dashT > 0) return;
+    const sx = Math.cos(p.face), sy = Math.sin(p.face), l = Math.hypot(sx + sy, sy - sx) || 1;
+    p.tkDir = { x: (sx + sy) / l, y: (sy - sx) / l }; p.tkT = 0.15; p.tkCd = 3; p.tk++;
+  }
+  // One special per class, on a 6 second cooldown.
+  ability(id) {
+    const p = this.players.get(id); if (!p || p.dead > 0 || p.abCd > 0 || p.stun > 0) return;
+    const sx = Math.cos(p.face), sy = Math.sin(p.face), l = Math.hypot(sx + sy, sy - sx) || 1, fx = (sx + sy) / l, fy = (sy - sx) / l;
+    p.abCd = 6; p.ab++;
+    const foes = () => [...this.players.values()].filter(q => q.team !== p.team && q.dead <= 0 && q.dashT <= 0);
+    const ev = (extra) => this.events.push(Object.assign({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), dx: +fx.toFixed(2), dy: +fy.toFixed(2), stage: 1, dmg: 0, by: p.id, to: null, ab: p.cls }, extra));
+    const blast = (cx, cy, r, dmg, kb, stunT, tum) => { for (const q of foes()) { const dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (d <= r + q.stats.radius) this.hurt(p, q, dmg, d > 0.05 ? dx / d : fx, d > 0.05 ? dy / d : fy, kb, stunT, 2, tum); } for (const cp of this.camps) if (cp.dead <= 0 && Math.hypot(cp.x - cx, cp.y - cy) <= r + 1.2) this.hurtCamp(p, cp, dmg, 2); };
+    const w = this.w;
+    if (p.cls === 'mage') {          // blink forward, then a frost burst where you land
+      let t = 0; for (let s = 0.5; s <= 3.5; s += 0.5) { const nx = p.x + fx * s, ny = p.y + fy * s; if (w.blocked(w.at(Math.floor(nx), Math.floor(ny))) || w.at(Math.floor(nx), Math.floor(ny)) === w.T.BLIGHT) break; t = s; }
+      ev({ ab: 'mage', from: [+p.x.toFixed(2), +p.y.toFixed(2)] }); p.x += fx * t; p.y += fy * t; blast(p.x, p.y, 3.2, 40, 5, 0.5, 0.5); ev({ ab: 'mage', burst: 1 });
+    } else if (p.cls === 'archer') { // volley: a long, narrow line of arrows
+      ev({ ab: 'archer' });
+      for (const q of foes()) { const dx = q.x - p.x, dy = q.y - p.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx); if (along > 0 && along < 10 && side < 0.9 + q.stats.radius) this.hurt(p, q, 55, fx, fy, 4, 0.35, 2, 0); }
+      for (const cp of this.camps) { const dx = cp.x - p.x, dy = cp.y - p.y, along = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx); if (cp.dead <= 0 && along > 0 && along < 10 && side < 1.6) this.hurtCamp(p, cp, 55, 2); }
+    } else if (p.cls === 'rogue') {  // shadow step: slip through, strike the first enemy on the way, invulnerable meanwhile
+      ev({ ab: 'rogue' }); p.dashDir = { x: fx, y: fy }; p.dashT = 0.2; p.rogueHit = true;
+    } else if (p.cls === 'necromancer') { // soul drain: hurts everyone nearby and heals you for each
+      ev({ ab: 'necromancer' }); let n = 0; for (const q of foes()) if (Math.hypot(q.x - p.x, q.y - p.y) <= 3.2) { this.hurt(p, q, 35, 0, 0, 0, 0.2, 2, 0); n++; }
+      for (const cp of this.camps) if (cp.dead <= 0 && Math.hypot(cp.x - p.x, cp.y - p.y) <= 4) { this.hurtCamp(p, cp, 35, 2); n++; }
+      p.hp = Math.min(p.stats.maxHp, p.hp + 60 * Math.max(1, Math.min(3, n)));
+    } else {                         // knight: ground slam all round
+      ev({ ab: 'knight' }); blast(p.x, p.y, 2.8, 60, 11, 0.55, 0.7);
     }
   }
   removePlayer(id) { this.players.delete(id); }
@@ -303,15 +351,29 @@ class Sim {
   step(dt) {
     const w = this.w; this.time += dt;
     for (const p of this.players.values()) {
-      p.cd = Math.max(0, p.cd - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.comboT += dt; p.stun = Math.max(0, p.stun - dt);
+      p.tkCd = Math.max(0, p.tkCd - dt); p.abCd = Math.max(0, p.abCd - dt); p.tumble = Math.max(0, p.tumble - dt); p.cd = Math.max(0, p.cd - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.comboT += dt; p.stun = Math.max(0, p.stun - dt);
       if (p.dead > 0) {
         p.dead -= dt;
         if (p.dead <= 0) { p.dead = 0; const sp = p.team === 'A' ? w.SPAWN_A : w.SPAWN_B; p.x = sp.x + 0.5; p.y = sp.y + 0.5; p.hp = p.stats.maxHp; }
         continue;
       }
+      if (p.tkT > 0) {   // tackle rush
+        const step = Math.min(dt, p.tkT); p.tkT -= dt;
+        const nx = p.x + p.tkDir.x * 11 * step, ny = p.y + p.tkDir.y * 11 * step;
+        if (!w.blocked(w.at(Math.floor(nx), Math.floor(p.y)))) p.x = nx; else p.tkT = 0;
+        if (!w.blocked(w.at(Math.floor(p.x), Math.floor(ny)))) p.y = ny; else p.tkT = 0;
+        for (const q of this.players.values()) {
+          if (q.team === p.team || q.dead > 0 || q.dashT > 0 || p.tkT <= 0) continue;
+          const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+          if (d < p.stats.radius + q.stats.radius + 0.5) { this.hurt(p, q, Math.round(25 * p.stats.weight), p.tkDir.x, p.tkDir.y, 18 * p.stats.weight, 0.9, 2, 1.1); p.kvx -= p.tkDir.x * 3; p.kvy -= p.tkDir.y * 3; p.tkT = 0; p.stun = Math.max(p.stun, 0.15); }
+        }
+        for (const cp of this.camps) if (cp.dead <= 0 && p.tkT > 0 && Math.hypot(cp.x - p.x, cp.y - p.y) < 1.8) { this.hurtCamp(p, cp, 45, 2); p.tkT = 0; p.kvx -= p.tkDir.x * 4; p.kvy -= p.tkDir.y * 4; }
+        continue;
+      }
       if (p.dashT > 0) {
-        const step = Math.min(dt, p.dashT); p.dashT -= dt;
-        const nx = p.x + p.dashDir.x * 22 * step, ny = p.y + p.dashDir.y * 22 * step;
+        if (p.rogueHit) for (const q of this.players.values()) { if (q.team === p.team || q.dead > 0 || q.dashT > 0) continue; if (Math.hypot(q.x - p.x, q.y - p.y) < 1.2) { this.hurt(p, q, 70, p.dashDir.x, p.dashDir.y, 5, 0.4, 2, 0); p.rogueHit = false; break; } }
+        const step = Math.min(dt, p.dashT); p.dashT -= dt; if (p.dashT <= 0) p.rogueHit = false;
+        const dsp = p.rogueHit !== undefined && p.cls === 'rogue' && p.abCd > 5 ? 14 : 10, nx = p.x + p.dashDir.x * dsp * step, ny = p.y + p.dashDir.y * dsp * step;
         if (!w.blocked(w.at(Math.floor(nx), Math.floor(p.y)))) p.x = nx;
         if (!w.blocked(w.at(Math.floor(p.x), Math.floor(ny)))) p.y = ny;
         p.grace = Math.max(0, p.grace - dt);
@@ -321,7 +383,7 @@ class Sim {
       const { x: sx, y: sy } = p.stun > 0 ? { x: 0, y: 0 } : p.input, mag = Math.hypot(sx, sy);
       if (mag > 0.05) {
         let wx = sx + sy, wy = sy - sx; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
-        const v = p.stats.speed * mag * dt, nx = p.x + wx * v, ny = p.y + wy * v;
+        const v = p.stats.speed * mag * dt * (0.92 * 22.63 / (16 * Math.hypot(wx - wy, (wx + wy) / 2))), nx = p.x + wx * v, ny = p.y + wy * v;
         if (!w.blocked(w.at(Math.floor(nx), Math.floor(p.y)))) p.x = nx;
         if (!w.blocked(w.at(Math.floor(p.x), Math.floor(ny)))) p.y = ny;
         p.face = Math.atan2((wx + wy) / 2, wx - wy);
@@ -351,6 +413,15 @@ class Sim {
       const mv = (p, mx, my) => { if (!w.blocked(w.at(Math.floor(p.x + mx), Math.floor(p.y)))) p.x += mx; if (!w.blocked(w.at(Math.floor(p.x), Math.floor(p.y + my)))) p.y += my; };
       mv(a, -nx * o * fa, -ny * o * fa); mv(b, nx * o * fb, ny * o * fb);
     }
+    for (const cp of this.camps) {   // guardians smash anyone who comes too close
+      if (cp.dead > 0) { cp.dead -= dt; if (cp.dead <= 0) { cp.dead = 0; cp.hp = cp.max; } continue; }
+      cp.cd -= dt;
+      const near = ps.filter(q => Math.hypot(q.x - cp.x, q.y - cp.y) < 2.7);
+      if (near.length && cp.cd <= 0) {
+        cp.cd = 2.4; cp.swing++;
+        for (const q of near) if (q.dashT <= 0) { const dx = q.x - cp.x, dy = q.y - cp.y, d = Math.hypot(dx, dy) || 1; this.hurt(null, q, 45, dx / d, dy / d, 10, 0.5, 2, 0.6); }
+      }
+    }
     // A point flips to a team when only that team has a player within range.
     w.pois.forEach((poi, i) => {
       const near = new Set();
@@ -365,7 +436,7 @@ class Sim {
   }
   snapshot() {
     return { time: +this.time.toFixed(2), gold: this.gold, owners: this.owners,
-      players: [...this.players.values()].map(p => ({ id: p.id, team: p.team, x: +p.x.toFixed(3), y: +p.y.toFixed(3), face: +p.face.toFixed(3), hp: p.hp, maxHp: p.stats.maxHp, dead: +p.dead.toFixed(1), kills: p.kills, deaths: p.deaths, swing: p.swing, stage: p.stage, stun: +p.stun.toFixed(2), dashT: +p.dashT.toFixed(2), borderHits: p.borderHits })), ev: this.events.splice(0) };
+      players: [...this.players.values()].map(p => ({ id: p.id, team: p.team, x: +p.x.toFixed(3), y: +p.y.toFixed(3), face: +p.face.toFixed(3), hp: p.hp, maxHp: p.stats.maxHp, dead: +p.dead.toFixed(1), kills: p.kills, deaths: p.deaths, swing: p.swing, stage: p.stage, stun: +p.stun.toFixed(2), dashT: +p.dashT.toFixed(2), borderHits: p.borderHits, cls: p.cls, tm: +p.tumble.toFixed(2), tk: p.tk, ab: p.ab, tkCd: +p.tkCd.toFixed(1), abCd: +p.abCd.toFixed(1) })), camps: this.camps.map(q => ({ hp: q.hp, max: q.max, dead: +q.dead.toFixed(1), swing: q.swing })), ev: this.events.splice(0) };
   }
 }
 if (typeof module !== 'undefined') module.exports = { createWorld, heroStats, Sim };
